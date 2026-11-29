@@ -510,6 +510,7 @@
             max-width: 600px;
             width: 100%;
             transform: translateY(20px);
+            position: relative;
         }
 
         .seq-card h2 {
@@ -522,6 +523,26 @@
         }
 
         .seq-card:hover { transform: translateY(20px) scale(1.05); }
+
+        .card-progress {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.9rem;
+            font-family: "Courier New", monospace;
+            font-size: 0.55rem;
+            font-weight: 700;
+            color: rgba(200, 139, 50, 0.85);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .card-progress.visible {
+            opacity: 1;
+        }
 
         .tv-on-card { 
             animation: tvTurnOnCard 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards, hologramBoxGlow 3s ease-in-out infinite alternate; 
@@ -876,6 +897,7 @@
 
     <main>
         <div id="central-card" class="seq-card">
+            <div id="card-progress" class="card-progress" aria-hidden="true"></div>
             <h2 id="card-title-container" class="laser-burn-effect"><span id="card-title-text"></span></h2>
         </div>
     </main>
@@ -1035,6 +1057,7 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
 
         let currentStep = 0;
         const centralCard = document.getElementById('central-card');
+        const cardProgress = document.getElementById('card-progress');
         const cardTitleContainer = document.getElementById('card-title-container');
         const cardTitleText = document.getElementById('card-title-text');
         
@@ -1448,10 +1471,17 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             codeAnimationFrame = requestAnimationFrame(draw);
         }
 
+        function updateCardProgress() {
+            if (!cardProgress) return;
+            cardProgress.textContent = `Paso ${currentStep + 1} / ${storyData.length}`;
+            cardProgress.classList.add('visible');
+        }
+
         async function updateCardTitleLaser(text) {
             cardTitleContainer.classList.remove('revealed');
             cardTitleContainer.classList.add('active-laser');
             cardTitleText.textContent = text;
+            updateCardProgress();
             
             await new Promise(r => setTimeout(r, 600));
             cardTitleContainer.classList.remove('active-laser');
