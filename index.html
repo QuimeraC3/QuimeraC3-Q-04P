@@ -815,34 +815,98 @@
             transition: filter 0.8s ease, opacity 0.8s ease;
         }
 
-        @media (max-width: 900px) {
-            body { height: auto; overflow-y: auto; overflow-x: hidden; }
-            #bg-layer { height: 100%; background-attachment: scroll; }
-            .top-bar { position: relative !important; flex-direction: column; gap: 0.5rem; padding: 1rem; text-align: center; }
-            .top-bar-container { flex-direction: column; gap: 0.8rem; }
-            .nav-links { justify-content: center; gap: 0.8rem; }
-            header { padding: 2rem 1rem 1rem 1rem; }
-            #word-quimera-container.final-portal-active #word-quimera {
-                font-size: clamp(2.1rem, 10vw, 4.2rem) !important;
-                letter-spacing: 0.03em !important;
-                white-space: nowrap !important;
-            }
-            .submodal-close { top: -15px; right: 0px; text-shadow: 0 0 10px #000; }
-            footer.laser-burn-effect { position: relative !important; margin-top: 1.5rem; padding: 1rem; bottom: auto !important; left: auto !important; }
-        }
-
-        @media (max-width: 650px) {
-            #completion-message {
-                top: 18%;
-                width: 90vw;
-                font-size: clamp(0.82rem, 3.1vw, 1.08rem);
-                line-height: 1.8;
-            }
-        }
-
         @media (prefers-reduced-motion: reduce) {
             #phrase-canvas { transition: opacity 0.4s ease; }
         }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           ADAPTACIÓN A CUALQUIER PANTALLA · referencia 1600 × 900 px (tamaño de las imágenes)
+           · Pantallas medianas y grandes: el «escenario» (imagen + VISIÓN + QUIMERA + subtítulo + tarjeta)
+             se dibuja exactamente como a 1600×900 y se escala completo dentro de la pantalla visible.
+           · Celulares y ventanas chicas (html.flow): composición en columna que cabe sin desplazar.
+           · Módulos y submódulo: el texto se mide y se ajusta para verse completo.
+           Las variables --st-*, --k (número) y --kpx (px) las calcula el script.
+           ═══════════════════════════════════════════════════════════════════════ */
+        @property --u { syntax: '<length>'; inherits: true; initial-value: 16px; }
+        :root { --app-h: 100vh; --st-x: 0px; --st-y: 0px; --st-w: 100vw; --st-h: 100vh; --k: 1; --kpx: 1px; --vh1: calc(var(--app-h) / 100); }
+        @supports (height: 100dvh) { :root { --app-h: 100dvh; } }
+
+        html { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+        body { min-height: 0; height: var(--app-h); overflow: hidden; touch-action: manipulation; }
+        .crt-scanlines, .cursor-light-glow, #matrix-canvas, #glitch-overlay, #intro-overlay, .modal-overlay, .submodal-overlay { width: 100%; height: var(--app-h); }
+        #phrase-canvas { inset: auto; top: 0; left: 0; width: 100%; height: var(--app-h); }
+
+        /* ── Fondo: la imagen de 1600×900 siempre completa; bordes con la misma imagen difuminada ── */
+        #bg-layer { left: var(--st-x); top: var(--st-y); width: var(--st-w); height: var(--st-h); background: none; }
+        #bg-layer::after { content: ''; position: absolute; inset: 0; background: url('Quimera_Principios.webp') center center / cover no-repeat; }
+        #bg-layer::before { content: ''; position: absolute; left: calc(-1 * var(--st-x) - 40px); top: calc(-1 * var(--st-y) - 40px); width: calc(100vw + 80px); height: calc(var(--app-h) + 80px); background: url('Quimera_Principios.webp') center center / cover no-repeat; filter: blur(22px) brightness(0.5) saturate(1.2); }
+        html.no-bars #bg-layer::before { display: none; }
+
+        /* ── Escenario: el contenido se compone a 1600×900 y se escala como un todo ── */
+        #stage-ui { position: absolute; left: var(--st-x); top: var(--st-y); width: 1600px; height: 900px; transform-origin: 0 0; transform: scale(var(--k)); display: flex; flex-direction: column; z-index: 10; }
+        #stage-ui header { padding: 54px 2rem 1rem 2rem; }
+        #stage-ui #header-line1 { font-size: 5rem; }
+        #stage-ui #word-quimera { font-size: 6rem; }
+        #stage-ui .subtitle-text { font-size: 1.3rem; }
+        #stage-ui main { padding: 2rem 2rem 90px 2rem; }
+        #stage-ui .seq-card { padding: 2rem 3rem; }
+        #stage-ui .seq-card h2 { font-size: 1.6rem; }
+
+        /* ── Barra superior y pie: todo el ancho visible, proporcionales al escenario (con mínimo legible) ── */
+        .top-bar { padding: calc(13.6 * var(--kpx)) calc(32 * var(--kpx)); }
+        .brand-logo { font-size: max(11px, calc(16 * var(--kpx))); }
+        .nav-links { gap: calc(20 * var(--kpx)); flex-wrap: nowrap; }
+        .nav-links a { font-size: max(10.5px, calc(14.4 * var(--kpx))); }
+        #audio-toggle, #fullscreen-toggle { padding: calc(5.6 * var(--kpx)) calc(14.4 * var(--kpx)); border-radius: calc(20 * var(--kpx)); white-space: nowrap; }
+        footer.laser-burn-effect { padding: calc(8 * var(--kpx)) calc(16 * var(--kpx)); font-size: max(9px, calc(13.6 * var(--kpx))); }
+
+        /* ── Escena final sobre el escenario ── */
+        #word-quimera-container.final-portal-active { top: calc(var(--st-y) + 0.68 * var(--st-h)) !important; }
+        #word-quimera-container.final-portal-active #word-quimera { font-size: calc(96 * var(--kpx)); -webkit-text-stroke-width: max(0.6px, calc(1.5 * var(--kpx))); }
+        #completion-message { top: calc(var(--st-y) + 0.22 * var(--st-h)); width: min(calc(1100 * var(--kpx)), 96vw); font-size: calc(24.8 * var(--kpx)); -webkit-text-stroke-width: max(0.3px, calc(0.55 * var(--kpx))); }
+
+        /* ── Módulos: --u = «1 rem» del módulo (16 px a 1600×900); el script la reduce si el texto no cabe ── */
+        .modal-window, .submodal-text-window { --u: 16px; width: min(92vw, max(calc(750 * var(--kpx)), min(750px, 92vw))); max-width: none; max-height: calc(var(--app-h) * 0.85); padding: calc(3 * var(--u)); overflow-x: hidden; }
+        .modal-title { font-size: calc(1.5 * var(--u)); margin-bottom: calc(1.5 * var(--u)); padding-bottom: calc(0.5 * var(--u)); min-height: calc(2.5 * var(--u)); }
+        .modal-body { font-size: calc(1.02 * var(--u)); min-height: calc(6.25 * var(--u)); margin-bottom: var(--u); }
+        .modal-body p { margin-bottom: var(--u) !important; }
+        .modal-body .process-flow { font-size: calc(0.9 * var(--u)); padding: var(--u) calc(1.5 * var(--u)); margin: calc(1.5 * var(--u)) 0; }
+        .modal-close-wrapper { font-size: calc(1.02 * var(--u)); min-height: calc(2 * var(--u)); }
+        .modal-body.cols-2 { column-count: 2; column-gap: calc(1.8 * var(--u)); }
+        .modal-body.cols-2 > * { break-inside: avoid; }
+        .fit-ok { overflow-y: hidden !important; }
+        .fitting, .fitting * { transition: none !important; }
+        .fit-end { height: 0; margin: 0; padding: 0; overflow: hidden; pointer-events: none; }
+        /* imagen ampliada y su «×» siempre dentro de la pantalla */
+        .submodal-content img { max-height: calc(var(--app-h) * 0.85); }
+
+        /* ═════ Celulares y ventanas chicas: columna que cabe en la pantalla, sin desplazar ═════ */
+        html.flow #bg-layer { left: 0; top: 0; width: 100%; height: var(--app-h); }
+        html.flow #bg-layer::before { display: none; }
+        html.flow #stage-ui { top: var(--bar-h, 0px); left: 0; width: var(--vw2); height: var(--vh2); justify-content: space-evenly; }
+        html.flow #stage-ui header { flex: none; padding: 6px 20px 0; max-width: none; }
+        html.flow #stage-ui #header-line1 { font-size: 64px; margin-top: 0; }
+        html.flow #stage-ui .arrow-02-text { margin-top: 14px; margin-bottom: 4px; }
+        html.flow #stage-ui #word-quimera { font-size: 72px; }
+        html.flow #stage-ui .subtitle-text { margin: 12px auto 0; font-size: 20px; max-width: 540px; line-height: 1.4; }
+        html.flow #stage-ui main { flex: none; padding: 10px 20px 14px; align-items: center; }
+        html.flow #stage-ui .seq-card { max-width: 520px; padding: 22px 28px; }
+        html.flow #stage-ui .seq-card h2 { font-size: 22px; }
+        html.flow .top-bar { padding: clamp(5px, calc(1.2 * var(--vh1)), 12px) clamp(10px, 3vw, 28px); }
+        html.flow .top-bar-container { flex-wrap: wrap; justify-content: center; gap: 5px 14px; }
+        html.flow .brand-logo { font-size: clamp(12px, min(3.6vw, calc(3.4 * var(--vh1))), 16px); }
+        html.flow .nav-links { gap: clamp(6px, 2vw, 14px); justify-content: center; }
+        html.flow .nav-links a { font-size: clamp(11px, min(3vw, calc(3 * var(--vh1))), 14.4px); }
+        html.flow #audio-toggle, html.flow #fullscreen-toggle { padding: 0.35em 0.95em; border-radius: 999px; }
+        html.flow footer.laser-burn-effect { padding: clamp(3px, calc(0.9 * var(--vh1)), 8px) clamp(8px, 2.5vw, 16px); font-size: clamp(9px, min(2.6vw, calc(2.4 * var(--vh1))), 13.6px); line-height: 1.35; }
+        html.flow #word-quimera-container.final-portal-active { top: 68% !important; }
+        html.flow #word-quimera-container.final-portal-active #word-quimera { font-size: clamp(2.1rem, min(10vw, calc(15 * var(--vh1))), 4.2rem) !important; letter-spacing: 0.03em !important; -webkit-text-stroke-width: 1px; }
+        html.flow #completion-message { top: 13%; width: 92vw; font-size: clamp(0.78rem, min(3.1vw, calc(3.6 * var(--vh1))), 1.08rem); line-height: 1.7; -webkit-text-stroke-width: 0.4px; }
+        html.flow .modal-window, html.flow .submodal-text-window { width: min(94vw, 750px); max-height: calc(var(--app-h) * 0.92); padding: calc(1.6 * var(--u)); }
+        html.flow .submodal-content { max-width: 94%; }
+        html.flow .submodal-content img { max-height: calc(var(--app-h) * 0.8); }
+        html.flow .submodal-close { top: 2px; right: 8px; text-shadow: 0 0 10px #000, 0 0 4px #000; }
+        html.flow #glitch-img { max-width: 80vw; max-height: 55vh; }
     </style>
 </head>
 <body>
@@ -872,6 +936,7 @@
         </div>
     </nav>
 
+    <div id="stage-ui">
     <header>
         <h1 class="laser-burn-effect" id="header-line1-container" data-text="PRINCIPIOS">
             <span id="header-line1">PRINCIPIOS</span>
@@ -901,6 +966,7 @@
             <h2 id="card-title-container" class="laser-burn-effect"><span id="card-title-text"></span></h2>
         </div>
     </main>
+    </div>
 
     <!-- MODAL PRINCIPAL -->
     <div id="main-modal" class="modal-overlay">
@@ -911,6 +977,7 @@
             <div class="modal-close-wrapper">
                 <span class="laser-burn-effect" id="modal-close-btn" style="display:inline-block;">Cerrar.</span>
             </div>
+            <div class="fit-end" aria-hidden="true"></div>
         </div>
     </div>
 
@@ -927,6 +994,7 @@
                 <div class="modal-close-wrapper">
                     <span class="laser-burn-effect" id="sub-modal-close-btn" style="display:inline-block;">Cerrar.</span>
                 </div>
+                <div class="fit-end" aria-hidden="true"></div>
             </div>
         </div>
     </div>
@@ -1511,6 +1579,7 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             }
 
             elementsToAnimate.push(closeElem);
+            if (window.fitModal) window.fitModal(titleElem.closest('.modal-window, .submodal-text-window'));
 
             await new Promise(r => setTimeout(r, 100));
 
@@ -1876,6 +1945,124 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                 }, 1000);
             });
         });
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           ADAPTACIÓN A CUALQUIER PANTALLA (JS)
+           · layout(): escenario 1600×900 escalado (pantallas medianas/grandes) o columna (celulares).
+           · fitModal(): mide cada módulo y ajusta su letra (o usa dos columnas) hasta verlo completo.
+           ═══════════════════════════════════════════════════════════════════════ */
+        (function adaptiveLayer() {
+            'use strict';
+            const rootEl = document.documentElement;
+            const supportsDvh = !!(window.CSS && CSS.supports && CSS.supports('height', '100dvh'));
+            const stage = document.getElementById('stage-ui');
+            const bar = document.querySelector('.top-bar');
+            const footer = document.getElementById('main-footer');
+            const px = (v) => v.toFixed(3) + 'px';
+
+            function setAppHeight() {
+                if (supportsDvh) rootEl.style.removeProperty('--app-h');
+                else rootEl.style.setProperty('--app-h', window.innerHeight + 'px');
+            }
+            /* El pie se escribe durante la entrada; se adelanta (sigue oculto por el láser) para medirlo desde el principio */
+            (function prefill() {
+                const ft = document.getElementById('footer-text');
+                if (ft && !ft.textContent.trim() && ft.dataset.text) ft.textContent = ft.dataset.text.replace('2026', new Date().getFullYear());
+            })();
+
+            function layout() {
+                try {
+                    const W = document.documentElement.clientWidth || window.innerWidth;
+                    const H = document.body.clientHeight || window.innerHeight;
+                    const k1 = Math.min(W / 1600, H / 900);
+                    const flow = k1 < 0.6 || W / H < 0.9;
+                    rootEl.classList.toggle('flow', flow);
+                    if (!flow) {
+                        const sw = 1600 * k1, sh = 900 * k1, sx = (W - sw) / 2, sy = (H - sh) / 2;
+                        rootEl.style.setProperty('--st-x', px(sx)); rootEl.style.setProperty('--st-y', px(sy));
+                        rootEl.style.setProperty('--st-w', px(sw)); rootEl.style.setProperty('--st-h', px(sh));
+                        rootEl.style.setProperty('--k', k1.toFixed(5)); rootEl.style.setProperty('--kpx', px(k1));
+                        rootEl.classList.toggle('no-bars', Math.abs(sw - W) < 1.5 && Math.abs(sh - H) < 1.5);
+                    } else {
+                        rootEl.classList.remove('no-bars');
+                        rootEl.style.setProperty('--st-x', '0px'); rootEl.style.setProperty('--st-y', '0px');
+                        rootEl.style.setProperty('--st-w', px(W)); rootEl.style.setProperty('--st-h', px(H));
+                        rootEl.style.setProperty('--kpx', px(Math.min(1, Math.max(.6, W / 900))));
+                        const bh = bar ? bar.offsetHeight : 0, fh = footer ? footer.offsetHeight : 0, avail = Math.max(200, H - bh - fh);
+                        /* columna virtual: al menos 540 px de ancho y 480 px de alto, escalada para llenar el espacio libre */
+                        const k2 = Math.min(W / 540, avail / 480, 1.35);
+                        rootEl.style.setProperty('--bar-h', bh + 'px');
+                        rootEl.style.setProperty('--k', k2.toFixed(5));
+                        rootEl.style.setProperty('--vw2', px(W / k2)); rootEl.style.setProperty('--vh2', px(avail / k2));
+                    }
+                } catch (err) { console.error('[Quimera] layout error:', err); }
+            }
+
+            /* ── Módulos ── */
+            const FITS = 1.5;
+            const overflowOf = (box) => {
+                const end = box.querySelector(':scope > .fit-end');
+                const pb = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+                const endY = end ? end.offsetTop : (box.scrollHeight - pb);
+                return endY + pb - box.clientHeight;
+            };
+            function fitModal(box) {
+                if (!box || box.offsetParent === null && getComputedStyle(box).display === 'none') return;
+                try {
+                    box.classList.add('fitting'); box.classList.remove('fit-ok');
+                    const body = box.querySelector('.modal-body');
+                    const flow = rootEl.classList.contains('flow');
+                    const k = parseFloat(getComputedStyle(rootEl).getPropertyValue('--kpx')) || 1;
+                    const maxU = flow ? 16 : Math.max(16, 16 * k);
+                    const minU = Math.min(window.innerWidth, window.innerHeight) < 340 ? 7.5 : 8;
+                    const apply = (u, cols) => { box.style.setProperty('--u', u.toFixed(3) + 'px'); if (body) body.classList.toggle('cols-2', !!cols); };
+                    const fits = () => overflowOf(box) <= FITS;
+                    const solve = (cols) => {
+                        apply(maxU, cols); if (fits()) return { u: maxU, ok: true, cols };
+                        apply(minU, cols); if (!fits()) return { u: minU, ok: false, cols, o: overflowOf(box) };
+                        let lo = minU, hi = maxU;
+                        for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; apply(mid, cols); if (fits()) lo = mid; else hi = mid; }
+                        return { u: lo, ok: true, cols };
+                    };
+                    let best = solve(false);
+                    /* muchos párrafos en pantallas anchas y bajas: dos columnas */
+                    if (body && box.clientWidth >= 480 && window.innerWidth > window.innerHeight && (!best.ok || best.u < 9.5)) {
+                        const two = solve(true);
+                        if ((two.ok && (!best.ok || two.u > best.u * 1.1)) || (!two.ok && !best.ok && two.o < best.o)) best = two;
+                    }
+                    apply(best.u, best.cols);
+                    box.classList.toggle('fit-ok', fits());
+                    box.scrollTop = 0; void box.offsetHeight;
+                    box.classList.remove('fitting');
+                } catch (err) { console.error('[Quimera] fitModal error:', err); box.classList.remove('fitting'); }
+            }
+            function refitVisible() {
+                document.querySelectorAll('.modal-window, .submodal-text-window').forEach((w) => { if (w.querySelector('.modal-body') && w.querySelector('.modal-body').children.length && getComputedStyle(w).display !== 'none') fitModal(w); });
+            }
+
+            let t = null;
+            function onViewportChange() { setAppHeight(); layout(); refitVisible(); clearTimeout(t); t = setTimeout(() => { setAppHeight(); layout(); refitVisible(); }, 220); }
+            window.addEventListener('resize', onViewportChange);
+            window.addEventListener('orientationchange', () => setTimeout(onViewportChange, 120));
+            window.addEventListener('scroll', () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, { passive: true });
+            if (window.ResizeObserver) {
+                let q = false;
+                const ro = new ResizeObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; layout(); }); });
+                [bar, footer].forEach((e) => e && ro.observe(e));
+            }
+            /* Si el dispositivo no admite pantalla completa (p. ej. iPhone), se oculta el botón */
+            (function hideFullscreenIfUnsupported() {
+                const ok = !!(rootEl.requestFullscreen || rootEl.webkitRequestFullscreen);
+                const btn = document.getElementById('fullscreen-toggle');
+                if (!ok && btn && btn.parentElement) btn.parentElement.style.display = 'none';
+            })();
+
+            window.fitModal = fitModal;
+            window.quimeraLayout = layout;
+            setAppHeight(); layout();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+            window.addEventListener('load', layout);
+        })();
     </script>
 </body>
 </html>
