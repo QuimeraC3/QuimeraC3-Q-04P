@@ -8,23 +8,12 @@
     <link rel="icon" type="image/webp" href="Quimera_icon.webp">
     
     <!-- PRECARGA DEFINITIVA DE TODAS LAS IMÁGENES DEL ECOSISTEMA -->
-    <link rel="preload" href="Quimera_Principios.webp" as="image">
+    <!-- Motor de fluidez: solo el fondo y la textura de los módulos se descargan con prioridad;
+         destellos e imágenes del modelo helicoidal llegan en segundo plano (ver script) -->
+    <link rel="preload" href="Quimera_Principios.webp" as="image" fetchpriority="high">
     <link rel="preload" href="Quimera_P_Mod.webp" as="image">
-    <link rel="preload" href="glitch_01.webp" as="image">
-    <link rel="preload" href="glitch_02.webp" as="image">
-    <link rel="preload" href="glitch_03.webp" as="image">
-    <link rel="preload" href="glitch_04.webp" as="image">
-    <link rel="preload" href="glitch_05.webp" as="image">
-    <link rel="preload" href="glitch_06.webp" as="image">
-    <link rel="preload" href="glitch_07.webp" as="image">
-    <link rel="preload" href="glitch_08.webp" as="image">
-    <link rel="preload" href="glitch_09.webp" as="image">
-    <link rel="preload" href="glitch_10.webp" as="image">
-    <link rel="preload" href="glitch_11.webp" as="image">
-    <link rel="preload" href="01-borrador_T-P.png" as="image">
-    <link rel="preload" href="02-Teoria-Preg.png" as="image">
-    <link rel="preload" href="03-HECE.png" as="image">
-    <link rel="preload" href="04-MHDC.png" as="image">
+    <link rel="preconnect" href="https://quimerac3.github.io" crossorigin>
+    <script type="speculationrules">{"prefetch":[{"source":"list","urls":["https://quimerac3.github.io/QuimeraC3-Q/","https://quimerac3.github.io/"],"eagerness":"moderate"}]}</script>
 
     <style>
         :root {
@@ -907,6 +896,76 @@
         html.flow .submodal-content img { max-height: calc(var(--app-h) * 0.8); }
         html.flow .submodal-close { top: 2px; right: 8px; text-shadow: 0 0 10px #000, 0 0 4px #000; }
         html.flow #glitch-img { max-width: 80vw; max-height: 55vh; }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           MOTOR DE FLUIDEZ (CSS) · mismos efectos, ejecutados por la GPU
+           · Luz del cursor: capa que se mueve con transform (antes: degradado de pantalla
+             completa recalculado en cada movimiento del ratón).
+           · Brillo holográfico de los textos: sombra fija + pulso de brillo en el compositor
+             (antes se repintaba todo el escenario escalado 60 veces por segundo).
+           · Brillo de tarjeta y módulos: capas fijas detrás; solo cambia su opacidad.
+           · Láser: la barra se desplaza con transform y el destello ya no usa drop-shadow.
+           · html.perf-lite: modo ligero automático · html.is-hidden: pausa con la pestaña oculta.
+           ═══════════════════════════════════════════════════════════════════════ */
+        .cursor-light-glow { width: 800px !important; height: 800px !important; left: -400px; top: -400px; background: radial-gradient(circle 400px at 50% 50%, rgba(56, 189, 248, 0.22), rgba(200, 139, 50, 0.12) 45%, transparent 80%); transform: translate3d(50vw, 50vh, 0); will-change: transform, opacity; contain: strict; }
+
+        .hologram-mode { animation: vpHoloPulse 3s ease-in-out infinite alternate; text-shadow: 0 0 14px rgba(56, 189, 248, 0.85), 0 0 28px rgba(56, 189, 248, 0.5), 0 0 40px rgba(200, 139, 50, 0.3), 3px 3px 8px rgba(0, 0, 0, 0.8); will-change: filter; }
+        @keyframes vpHoloPulse { 0% { filter: brightness(0.92) saturate(0.95); } 50% { filter: brightness(1.22) saturate(1.15); } 100% { filter: brightness(0.92) saturate(0.95); } }
+
+        /* tarjeta central: el brillo vive en dos capas propias */
+        .seq-card::before, .seq-card::after, .glow-shell::before, .glow-shell::after { content: ''; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
+        .seq-card::before, .glow-shell::before { box-shadow: 0 0 15px rgba(56, 189, 248, 0.4), 0 0 30px rgba(15, 118, 110, 0.3); }
+        .seq-card::after, .glow-shell::after { box-shadow: 0 0 32px rgba(56, 189, 248, 0.95), 0 0 65px rgba(56, 189, 248, 0.65), 0 0 85px rgba(200, 139, 50, 0.55); will-change: opacity; }
+        .seq-card.tv-on-card { animation: tvTurnOnCard 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        .seq-card.tv-on-card::before { opacity: 1; transition-delay: .5s; }
+        .seq-card.tv-on-card::after { animation: vpGlowPulse 3s ease-in-out .5s infinite alternate; }
+        .seq-card.tv-off-card::before, .seq-card.tv-off-card::after { animation: none; opacity: 0; }
+        .glow-shell { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 100%; max-height: 100%; border-radius: 12px; }
+        #main-modal > .glow-shell { width: auto; }
+        .glow-shell--sub { width: auto; }
+        .glow-shell:has(> .tv-on)::before { opacity: 1; transition-delay: .4s; }
+        .glow-shell:has(> .tv-on)::after { animation: vpGlowPulse 3s ease-in-out .4s infinite alternate; }
+        @keyframes vpGlowPulse { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+        .modal-window.tv-on, .submodal-text-window.tv-on { animation: tvTurnOn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards !important; }
+        .modal-window, .submodal-text-window { z-index: 1; }
+
+        @keyframes hyperLaserReveal {
+            0% { clip-path: inset(0 100% 0 0); filter: brightness(3.4) contrast(1.6); }
+            50% { filter: brightness(2.1) contrast(1.3); }
+            100% { clip-path: inset(0 0 0 0); filter: none; }
+        }
+        .laser-burn-effect.active-laser { will-change: clip-path, filter; }
+        .laser-burn-effect.active-laser::before {
+            left: 0; width: 100%; filter: none; box-shadow: none;
+            background: linear-gradient(90deg, transparent 0, transparent calc(100% - 110px), rgba(200, 139, 50, 0.28) calc(100% - 60px), rgba(56, 189, 248, 0.75) calc(100% - 20px), #fffbeb calc(100% - 9px), #ffffff calc(100% - 5px), rgba(56, 189, 248, 0.9) calc(100% - 1px), transparent 100%);
+            transform: translateX(-100%); will-change: transform, opacity;
+            animation: vpLaserBar 0.6s cubic-bezier(0.15, 1, 0.2, 1) forwards;
+        }
+        @keyframes vpLaserBar { 0% { transform: translateX(-100%); opacity: 1; } 90% { opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+
+        #glitch-img { will-change: transform, filter; }
+
+        /* Palabra QUIMERA final: el dorado es una capa propia por letra; solo cambia su opacidad */
+        #word-quimera-container.final-portal-active #word-quimera { filter: none; text-shadow: 0 0 18px rgba(56, 189, 248, 0.55), 0 5px 24px rgba(0, 0, 0, 0.9), 0 0 20px rgba(200, 139, 50, 0.22); }
+        .final-portal-active .quimera-letter { position: relative; transition: none; }
+        .final-portal-active .quimera-letter.gold { color: #ffffff; text-shadow: none; }
+        .final-portal-active .quimera-letter::after { content: attr(data-ch); position: absolute; left: 0; top: 0; width: 100%; height: 100%; color: #c88b32; text-shadow: 0 0 18px rgba(200, 139, 50, 0.95), 0 0 34px rgba(200, 139, 50, 0.55); opacity: 0; transition: opacity .35s ease; will-change: opacity; pointer-events: none; }
+        .final-portal-active .quimera-letter.gold::after { opacity: 1; }
+
+        #matrix-canvas, #phrase-canvas { contain: strict; }
+        /* el resplandor de los textos ya revelados ya no queda recortado en un rectángulo */
+        .laser-burn-effect.revealed { clip-path: none; -webkit-clip-path: none; }
+        #bg-layer { will-change: opacity; }
+
+        html.is-hidden *, html.is-hidden *::before, html.is-hidden *::after { animation-play-state: paused !important; }
+        html.perf-lite .hologram-mode { animation: none; filter: none; }
+        html.perf-lite .seq-card.tv-on-card::after, html.perf-lite .glow-shell:has(> .tv-on)::after { animation-duration: 5s; }
+        html.perf-lite .laser-burn-effect.active-laser::after { display: none; }
+        html.perf-lite .modal-overlay, html.perf-lite .submodal-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0, 0, 0, 0.88); }
+        html.perf-lite .seq-card, html.perf-lite footer.laser-burn-effect, html.perf-lite #audio-toggle, html.perf-lite #fullscreen-toggle { backdrop-filter: none; -webkit-backdrop-filter: none; }
+        html.perf-lite .blurring-content header, html.perf-lite .blurring-content .top-bar, html.perf-lite .blurring-content main, html.perf-lite .blurring-content footer, html.perf-lite .blurring-content #bg-layer { filter: none; }
+        html.perf-lite .cursor-light-glow { display: none; }
+        @media (prefers-reduced-motion: reduce) { .hologram-mode, .seq-card.tv-on-card::after, .glow-shell:has(> .tv-on)::after { animation: none; } }
     </style>
 </head>
 <body>
@@ -914,7 +973,7 @@
     <!-- Capa CRT Scanlines -->
     <div class="crt-scanlines"></div>
 
-    <audio id="bg-music" src="Tango_Futuro_(Lado_B).mp3" loop preload="auto"></audio>
+    <audio id="bg-music" src="Tango_Futuro_(Lado_B).mp3" loop preload="metadata"></audio>
     <div id="bg-layer"></div>
     <div class="cursor-light-glow" id="cursor-light-glow"></div>
     <canvas id="matrix-canvas"></canvas>
@@ -970,6 +1029,7 @@
 
     <!-- MODAL PRINCIPAL -->
     <div id="main-modal" class="modal-overlay">
+        <div class="glow-shell">
         <div class="modal-window" id="modal-window">
             <div class="modal-scanlines"></div>
             <h2 class="modal-title laser-burn-effect" id="modal-title"></h2>
@@ -979,6 +1039,7 @@
             </div>
             <div class="fit-end" aria-hidden="true"></div>
         </div>
+        </div>
     </div>
 
     <!-- SUBMODAL (Modelo Helicoidal e Imágenes asociadas) -->
@@ -987,6 +1048,7 @@
             <span class="submodal-close" id="submodal-x-btn" onclick="closeSubModal()">&times;</span>
             <img id="submodal-img" src="" alt="Esquema Quimera" style="opacity: 0;">
             
+            <div class="glow-shell glow-shell--sub">
             <div class="submodal-text-window" id="submodal-text-window">
                 <div class="modal-scanlines"></div>
                 <h2 class="modal-title laser-burn-effect" id="sub-modal-title"></h2>
@@ -995,6 +1057,7 @@
                     <span class="laser-burn-effect" id="sub-modal-close-btn" style="display:inline-block;">Cerrar.</span>
                 </div>
                 <div class="fit-end" aria-hidden="true"></div>
+            </div>
             </div>
         </div>
     </div>
@@ -1011,6 +1074,41 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
     <canvas id="phrase-canvas" aria-hidden="true"></canvas>
 
     <script>
+        /* ═══════════════════════════════════════════════════════════════════════
+           MOTOR DE FLUIDEZ
+           · Sonda de rendimiento → html.perf-lite si el equipo no sostiene la animación.
+           · Pestaña oculta → se pausan animaciones y bucles.
+           · Esperas «saltables»: un toque, clic o tecla durante la entrada la completa al instante.
+           ═══════════════════════════════════════════════════════════════════════ */
+        const PERF = { lite: false, hidden: document.hidden, fps: 60, skip: false };
+        (function perfEngine() {
+            const root = document.documentElement;
+            const lowSpec = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) || (navigator.connection && navigator.connection.saveData);
+            const setLite = (v) => { PERF.lite = v; root.classList.toggle('perf-lite', v); };
+            if (lowSpec) setLite(true);
+            document.addEventListener('visibilitychange', () => { PERF.hidden = document.hidden; root.classList.toggle('is-hidden', document.hidden); });
+            window.addEventListener('load', () => setTimeout(() => {
+                let frames = 0, t0 = performance.now(), slow = 0, last = t0;
+                const probe = (now) => {
+                    frames++; if (now - last > 34) slow++; last = now;
+                    if (now - t0 < 2500) return requestAnimationFrame(probe);
+                    PERF.fps = frames * 1000 / (now - t0);
+                    if (!PERF.lite && (PERF.fps < 42 || slow > frames * 0.35)) setLite(true);
+                };
+                if (!document.hidden) requestAnimationFrame(probe);
+            }, 1200));
+            const done = new Set();
+            PERF.prefetch = (href) => { if (!href || done.has(href)) return; done.add(href); const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.appendChild(l); };
+            const pending = new Set();
+            PERF.wait = (ms) => PERF.skip ? Promise.resolve() : new Promise((r) => { const t = setTimeout(() => { pending.delete(f); r(); }, ms); const f = () => { clearTimeout(t); r(); }; pending.add(f); });
+            PERF.skipNow = () => { if (PERF.skip) return; PERF.skip = true; pending.forEach((f) => f()); pending.clear(); };
+            /* imágenes secundarias: se descargan y decodifican en segundo plano, sin competir con el fondo */
+            PERF.warm = [];
+            const warm = () => ['glitch_01.webp', 'glitch_02.webp', 'glitch_03.webp', 'glitch_04.webp', 'glitch_05.webp', 'glitch_06.webp', 'glitch_07.webp', 'glitch_08.webp', 'glitch_09.webp', 'glitch_10.webp', 'glitch_11.webp', '01-borrador_T-P.png', '02-Teoria-Preg.png', '03-HECE.png', '04-MHDC.png']
+                .forEach((src, i) => setTimeout(() => { const im = new Image(); im.decoding = 'async'; im.src = src; PERF.warm.push(im); if (im.decode) im.decode().catch(() => {}); }, i * 40));
+            if (document.readyState === 'complete') warm(); else window.addEventListener('load', () => { if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 800 }); else setTimeout(warm, 1); });
+        })();
+
         const QUIMERA_PORTAL_URL = "https://quimerac3.github.io/QuimeraC3-Q/";
 
         window.addEventListener('pageshow', (event) => {
@@ -1028,12 +1126,15 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
         let mouseX = window.innerWidth / 2;
         let mouseY = window.innerHeight / 2;
 
-        document.addEventListener('mousemove', (e) => {
+        let glowQueued = false;
+        const cursorGlowEl = document.getElementById('cursor-light-glow');
+        document.addEventListener('pointermove', (e) => {
+            if (e.pointerType && e.pointerType !== 'mouse') return;
             mouseX = e.clientX;
             mouseY = e.clientY;
-            document.documentElement.style.setProperty('--mouse-x', `${mouseX}px`);
-            document.documentElement.style.setProperty('--mouse-y', `${mouseY}px`);
-        });
+            if (glowQueued) return; glowQueued = true;
+            requestAnimationFrame(() => { glowQueued = false; if (cursorGlowEl) cursorGlowEl.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`; });
+        }, { passive: true });
 
         const storyData = [
             {
@@ -1138,50 +1239,42 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
         let isModalBusy = false;
         let isCardBusy = true; 
 
-        let matrixInterval = null;
+        let matrixInterval = null, matrixRaf = 0;
         function startMatrixRain() {
             const canvas = document.getElementById('matrix-canvas');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
-
+            const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZカタカナアアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+            const fontSize = 16, gh = fontSize + 4;
+            /* cada símbolo se dibuja una sola vez por color; después solo se copian píxeles */
+            const atlas = document.createElement('canvas'); atlas.width = chars.length * fontSize; atlas.height = gh * 2;
+            const ax = atlas.getContext('2d'); ax.font = fontSize + 'px monospace'; ax.textBaseline = 'bottom';
+            ['#c88b32', '#fffbeb'].forEach((col, row) => { ax.fillStyle = col; for (let i = 0; i < chars.length; i++) ax.fillText(chars[i], i * fontSize, row * gh + fontSize + 2); });
+            let drops = [];
             function resizeCanvas() {
                 canvas.width = window.innerWidth;
                 canvas.height = window.innerHeight;
+                const columns = Math.floor(canvas.width / fontSize), step = PERF.lite ? 2 : 1;
+                drops = Array.from({ length: columns }, (v, i) => (i % step ? -1e9 : (drops[i] > 0 ? drops[i] : 1)));
             }
             resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-
-            const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZカタカナアアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
-            const fontSize = 16;
-            let columns = Math.floor(canvas.width / fontSize);
-            let drops = Array(columns).fill(1);
-
+            let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resizeCanvas, 120); });
             function draw() {
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-                ctx.font = fontSize + 'px monospace';
-
+                const H = canvas.height;
                 for (let i = 0; i < drops.length; i++) {
-                    const text = chars.charAt(Math.floor(Math.random() * chars.length));
-
-                    if (Math.random() > 0.88) {
-                        ctx.fillStyle = '#fffbeb';
-                    } else {
-                        ctx.fillStyle = '#c88b32';
-                    }
-
-                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-
-                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-                        drops[i] = 0;
-                    }
+                    if (drops[i] < 0) continue;
+                    const k = (Math.random() * chars.length) | 0, row = Math.random() > 0.88 ? 1 : 0, y = drops[i] * fontSize;
+                    ctx.drawImage(atlas, k * fontSize, row * gh, fontSize, gh, i * fontSize, y - fontSize - 2, fontSize, gh);
+                    if (y > H && Math.random() > 0.975) drops[i] = 0;
                     drops[i]++;
                 }
             }
-
-            if (matrixInterval) clearInterval(matrixInterval);
-            matrixInterval = setInterval(draw, 33);
+            let last = 0;
+            const loop = (now) => { matrixRaf = requestAnimationFrame(loop); if (PERF.hidden || now - last < 33) return; last = now; draw(); };
+            if (matrixRaf) cancelAnimationFrame(matrixRaf);
+            matrixRaf = requestAnimationFrame(loop);
         }
 
         function triggerMatrixAndFadeElements() {
@@ -1240,13 +1333,14 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             document.body.classList.add('completion-exit');
             const overlay = document.getElementById('intro-overlay');
             overlay.style.zIndex = '50000';
-            overlay.style.transition = 'opacity 1000ms ease, background-color 1000ms ease';
+            overlay.style.transition = 'opacity 650ms ease, background-color 650ms ease';
             overlay.style.backgroundColor = '#ffffff';
             overlay.style.opacity = '1';
+            if (codeAnimationFrame) { cancelAnimationFrame(codeAnimationFrame); codeAnimationFrame = 0; }
 
             setTimeout(() => {
                 window.location.href = QUIMERA_PORTAL_URL;
-            }, 1000);
+            }, 650);
         }
 
         function enableFinalHyperlink() {
@@ -1264,6 +1358,7 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             wordContainer.style.clipPath = 'none';
             wordContainer.style.opacity = '0';
             wordContainer.style.pointerEvents = 'auto';
+            letters.forEach((l) => { l.dataset.ch = l.textContent.trim(); l.style.color = '#ffffff'; });
 
             if (wordLink) {
                 wordLink.href = QUIMERA_PORTAL_URL;
@@ -1288,7 +1383,6 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                 function turnCopperGold(callback) {
                     if (i < letters.length) {
                         letters[i].classList.add('gold');
-                        letters[i].style.color = '#c88b32';
                         i++;
                         globalColorInterval = setTimeout(() => turnCopperGold(callback), stepTime);
                     } else if (callback) {
@@ -1300,7 +1394,6 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                 function turnWhite(callback) {
                     if (j < letters.length) {
                         letters[j].classList.remove('gold');
-                        letters[j].style.color = '#ffffff';
                         j++;
                         globalColorInterval = setTimeout(() => turnWhite(callback), stepTime);
                     } else if (callback) {
@@ -1325,7 +1418,7 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             if (finalMessageTimer) clearTimeout(finalMessageTimer);
             finalMessageTimer = setTimeout(() => {
                 showFinalMessage();
-            }, 1000);
+            }, 700);
         }
 
         function showFinalMessage() {
@@ -1358,8 +1451,10 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             const phrase = "QUINTO CÓDIGO: 03-19-22-03-05.";
             const width = window.innerWidth;
             const height = window.innerHeight;
-            canvas.width = width;
-            canvas.height = height;
+            const dpr = Math.min(window.devicePixelRatio || 1, PERF.lite ? 1 : 2);
+            canvas.width = Math.round(width * dpr);
+            canvas.height = Math.round(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             const measure = document.createElement('canvas').getContext('2d');
             let fontSize = Math.min(Math.max(26, width * 0.039), 58);
@@ -1415,8 +1510,10 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                 [targets[i], targets[j]] = [targets[j], targets[i]];
             }
 
-            const particleCount = Math.min(targets.length, width < 600 ? 2800 : 5200);
-            const particles = [];
+            const particleCount = Math.min(targets.length, PERF.lite ? 2400 : (width < 600 ? 2800 : 5200));
+            const COLORS = ['56, 189, 248', '255, 255, 255', '200, 139, 50'];
+            const groups = COLORS.map((c) => ({ fill: `rgba(${c}, 0.88)`, stroke: `rgba(${c}, 0.28)`, list: [] }));
+            let lastEnd = 0;
             for (let i = 0; i < particleCount; i++) {
                 const target = targets[i];
                 const mode = Math.random();
@@ -1433,51 +1530,82 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                     sy = Math.random() * height;
                 }
                 const roll = Math.random();
-                const colorRGB = roll > 0.72 ? '56, 189, 248' : roll > 0.42 ? '255, 255, 255' : '200, 139, 50';
-                particles.push({
+                const g = roll > 0.72 ? 0 : roll > 0.42 ? 1 : 2;
+                const p = {
                     sx, sy,
                     tx: target.x, ty: target.y,
                     delay: Math.random() * 600,
                     duration: 1400 + Math.random() * 800,
-                    colorRGB,
                     size: 1.4 + Math.random() * 1.6,
                     trail: Math.random() > 0.5
-                });
+                };
+                lastEnd = Math.max(lastEnd, p.delay + p.duration);
+                groups[g].list.push(p);
             }
 
             canvas.style.opacity = '1';
             const startTime = performance.now();
             let glitchStartTime = 0, waveStartTime = 0, allArrived = false, glitchDone = false;
+            let baked = null, glowCache = null, lastPulse = 0;
             const WAVE_DURATION = 1400, GLITCH_DURATION = 320;
 
+            /* un estilo de color por grupo: se asigna 3 veces por cuadro, no 5 200 */
+            function drawParticles(c, elapsed) {
+                let arrived = 0;
+                c.lineWidth = 1.2;
+                for (const g of groups) {
+                    const trails = new Path2D(); let hasTrail = false;
+                    c.fillStyle = g.fill;
+                    for (const p of g.list) {
+                        const localT = Math.max(0, elapsed - p.delay);
+                        const t = Math.min(1, localT / p.duration);
+                        const eased = 1 - Math.pow(1 - t, 3);
+                        const x = p.sx + (p.tx - p.sx) * eased;
+                        const y = p.sy + (p.ty - p.sy) * eased;
+                        if (t >= 1) arrived++;
+                        if (p.trail && t < 0.95) {
+                            const trailT = Math.max(0, eased - 0.18);
+                            trails.moveTo(p.sx + (p.tx - p.sx) * trailT, p.sy + (p.ty - p.sy) * trailT);
+                            trails.lineTo(x, y); hasTrail = true;
+                        }
+                        const s = t > 0.95 ? p.size * 1.25 : p.size;
+                        c.fillRect(x - s / 2, y - s / 2, s, s);
+                    }
+                    if (hasTrail) { c.strokeStyle = g.stroke; c.stroke(trails); }
+                }
+                return arrived;
+            }
+            /* el halo pulsante se dibuja una sola vez; después solo cambia su intensidad */
+            function drawPulse(now, ry, rh) {
+                const pulse = 0.55 + 0.45 * Math.sin(now * 0.0028);
+                if (!glowCache) {
+                    glowCache = document.createElement('canvas'); glowCache.width = canvas.width; glowCache.height = canvas.height;
+                    const gc = glowCache.getContext('2d'); gc.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    gc.font = `900 ${fontSize}px 'Courier New', monospace`; gc.textAlign = 'center'; gc.textBaseline = 'middle';
+                    gc.fillStyle = 'rgba(56, 189, 248, 0.055)'; gc.shadowBlur = 32 * dpr; gc.shadowColor = '#38bdf8';
+                    gc.fillText(phrase, width / 2, phraseY);
+                }
+                ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = pulse;
+                if (ry === undefined) ctx.drawImage(glowCache, 0, 0, width, height);
+                else ctx.drawImage(glowCache, 0, ry * dpr, glowCache.width, rh * dpr, 0, ry, width, rh);
+                ctx.restore();
+            }
+
             function draw(now) {
+                if (baked) {
+                    codeAnimationFrame = requestAnimationFrame(draw);
+                    if (now - lastPulse < 33) return;
+                    lastPulse = now;
+                    const ry = Math.max(0, phraseY - fontSize * 1.6 - 48), rh = Math.min(height - ry, fontSize * 3.2 + 96);
+                    ctx.clearRect(0, ry, width, rh);
+                    ctx.drawImage(baked, 0, ry * dpr, baked.width, rh * dpr, 0, ry, width, rh);
+                    drawPulse(now, ry, rh);
+                    return;
+                }
                 ctx.clearRect(0, 0, width, height);
                 const elapsed = now - startTime;
                 ctx.globalCompositeOperation = 'lighter';
-                let arrivedCount = 0;
-
-                for (const p of particles) {
-                    const localT = Math.max(0, elapsed - p.delay);
-                    const t = Math.min(1, localT / p.duration);
-                    const eased = 1 - Math.pow(1 - t, 3);
-                    const x = p.sx + (p.tx - p.sx) * eased;
-                    const y = p.sy + (p.ty - p.sy) * eased;
-                    if (t >= 1) arrivedCount++;
-                    if (p.trail && t < 0.95) {
-                        const trailT = Math.max(0, eased - 0.18);
-                        const tx = p.sx + (p.tx - p.sx) * trailT;
-                        const ty = p.sy + (p.ty - p.sy) * trailT;
-                        ctx.strokeStyle = `rgba(${p.colorRGB}, 0.28)`;
-                        ctx.lineWidth = p.size * 0.55;
-                        ctx.beginPath();
-                        ctx.moveTo(tx, ty);
-                        ctx.lineTo(x, y);
-                        ctx.stroke();
-                    }
-                    ctx.fillStyle = `rgba(${p.colorRGB}, 0.88)`;
-                    const particleSize = t > 0.95 ? p.size * 1.25 : p.size;
-                    ctx.fillRect(x - particleSize / 2, y - particleSize / 2, particleSize, particleSize);
-                }
+                const arrivedCount = drawParticles(ctx, elapsed);
                 ctx.globalCompositeOperation = 'source-over';
 
                 if (!allArrived && particleCount && arrivedCount / particleCount > 0.92) {
@@ -1521,18 +1649,11 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                         ctx.restore();
                     }
                 }
-                if (allArrived) {
-                    const pulse = 0.55 + 0.45 * Math.sin(now * 0.0028);
-                    ctx.save();
-                    ctx.globalCompositeOperation = 'lighter';
-                    ctx.font = `900 ${fontSize}px 'Courier New', monospace`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillStyle = `rgba(56, 189, 248, ${0.055 * pulse})`;
-                    ctx.shadowBlur = 32 * pulse;
-                    ctx.shadowColor = '#38bdf8';
-                    ctx.fillText(phrase, width / 2, phraseY);
-                    ctx.restore();
+                if (allArrived) drawPulse(now);
+                if (elapsed > lastEnd + 60 && waveStartTime > 0 && now - waveStartTime >= WAVE_DURATION) {
+                    baked = document.createElement('canvas'); baked.width = canvas.width; baked.height = canvas.height;
+                    const bc = baked.getContext('2d'); bc.setTransform(dpr, 0, 0, dpr, 0, 0); bc.globalCompositeOperation = 'lighter';
+                    drawParticles(bc, Infinity);
                 }
                 codeAnimationFrame = requestAnimationFrame(draw);
             }
@@ -1551,7 +1672,7 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             cardTitleText.textContent = text;
             updateCardProgress();
             
-            await new Promise(r => setTimeout(r, 600));
+            await PERF.wait(600);
             cardTitleContainer.classList.remove('active-laser');
             cardTitleContainer.classList.add('revealed');
         }
@@ -1581,14 +1702,19 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             elementsToAnimate.push(closeElem);
             if (window.fitModal) window.fitModal(titleElem.closest('.modal-window, .submodal-text-window'));
 
-            await new Promise(r => setTimeout(r, 100));
+            /* revelado escalonado más ágil; un toque dentro del módulo lo completa al instante */
+            const token = { skip: false, wake: null }; window.__revealToken = token;
+            const nap = (ms) => token.skip ? Promise.resolve() : new Promise((r) => { const t = setTimeout(r, ms); token.wake = () => { clearTimeout(t); r(); }; });
+            await nap(80);
 
             for (let el of elementsToAnimate) {
+                if (token.skip) break;
                 el.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 250));
+                await nap(110);
             }
 
-            await new Promise(r => setTimeout(r, 600));
+            await nap(600);
+            if (window.__revealToken === token) window.__revealToken = null;
 
             for (let el of elementsToAnimate) {
                 el.classList.remove('active-laser');
@@ -1602,19 +1728,15 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             const glitchImg = document.getElementById('glitch-img');
 
             const randomGlitch = glitchImages[currentStep % glitchImages.length];
-            glitchImg.src = ''; 
+            glitchImg.src = randomGlitch;               // ya descargada y decodificada en segundo plano
             glitchOverlay.style.opacity = '1';
-
-            setTimeout(() => {
-                glitchImg.src = randomGlitch;
-            }, 30);
 
             setTimeout(() => {
                 glitchOverlay.style.opacity = '0';
                 setTimeout(() => {
                     if (callback) callback();
-                }, 100); 
-            }, 750);
+                }, 100);
+            }, 600);
         }
 
         centralCard.addEventListener('click', async () => {
@@ -1622,6 +1744,7 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
 
             // SI ES EL ÚLTIMO PASO: Programamos el retraso de 2 segundos para activar la lluvia de Matrix
             if (currentStep === storyData.length - 1) {
+                PERF.prefetch(QUIMERA_PORTAL_URL);
                 setTimeout(() => {
                     triggerMatrixAndFadeElements();
                 }, 2000);
@@ -1647,6 +1770,11 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             });
         });
 
+        /* toque dentro de un módulo mientras se revela: se completa de inmediato */
+        ['main-modal', 'sub-modal'].forEach((id) => document.getElementById(id).addEventListener('pointerdown', () => {
+            const tk = window.__revealToken; if (tk && !tk.skip) { tk.skip = true; if (tk.wake) tk.wake(); }
+        }));
+
         const triggerTVClose = () => {
             if (modalWindow.classList.contains('tv-off') || isModalBusy) return;
             
@@ -1665,8 +1793,9 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                 
                 if (currentStep < storyData.length - 1) {
                     currentStep++;
-                    await updateCardTitleLaser(storyData[currentStep].title);
-                    isCardBusy = false; 
+                    const titleDone = updateCardTitleLaser(storyData[currentStep].title);
+                    setTimeout(() => { isCardBusy = false; }, 250);
+                    await titleDone; 
                 } else {
                     centralCard.classList.add('tv-off-card');
                     setTimeout(() => {
@@ -1861,75 +1990,59 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
         window.addEventListener('DOMContentLoaded', () => {
             const overlay = document.getElementById('intro-overlay');
 
+            /* revela un elemento con el láser; la siguiente pieza arranca antes de que termine */
+            function laserIn(el, stagger) {
+                el.classList.add('active-laser');
+                const finish = () => { el.classList.remove('active-laser'); el.classList.add('revealed', 'hologram-mode'); };
+                if (PERF.skip) finish(); else setTimeout(finish, 600);
+                return PERF.wait(stagger);
+            }
             async function runEntranceSequence() {
+                const W = PERF.wait;
+                const skipper = () => PERF.skipNow();
+                window.addEventListener('pointerdown', skipper, { once: true });
+                window.addEventListener('keydown', skipper, { once: true });
+
                 overlay.style.backgroundColor = '#ffffff';
                 overlay.style.opacity = '1';
-                await new Promise(r => setTimeout(r, 150));
+                await W(100);
 
                 overlay.style.backgroundColor = '#000000';
-                await new Promise(r => setTimeout(r, 600));
+                await W(380);
 
                 document.getElementById('bg-layer').style.opacity = '1';
                 document.getElementById('cursor-light-glow').classList.add('visible');
-                
+
                 overlay.style.opacity = '0';
-                await new Promise(r => setTimeout(r, 500));
+                await W(320);
 
                 document.querySelector('.top-bar').style.opacity = '1';
-                await new Promise(r => setTimeout(r, 200));
+                await W(120);
 
                 const brandLogo = document.querySelector('.brand-logo');
                 brandLogo.textContent = brandLogo.dataset.text;
-                brandLogo.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 600));
-                brandLogo.classList.remove('active-laser');
-                brandLogo.classList.add('revealed', 'hologram-mode');
-
-                const audioToggleBtn = document.getElementById('audio-toggle');
-                audioToggleBtn.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 600));
-                audioToggleBtn.classList.remove('active-laser');
-                audioToggleBtn.classList.add('revealed', 'hologram-mode');
-
-                const fullscreenToggleBtn = document.getElementById('fullscreen-toggle');
-                fullscreenToggleBtn.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 600));
-                fullscreenToggleBtn.classList.remove('active-laser');
-                fullscreenToggleBtn.classList.add('revealed', 'hologram-mode');
-
-                const line1Container = document.getElementById('header-line1-container');
-                line1Container.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 600));
-                line1Container.classList.remove('active-laser');
-                line1Container.classList.add('revealed', 'hologram-mode');
-
-                const wordQuimeraContainer = document.getElementById('word-quimera-container');
-                wordQuimeraContainer.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 600));
-                wordQuimeraContainer.classList.remove('active-laser');
-                wordQuimeraContainer.classList.add('revealed', 'hologram-mode');
-
-                const subText = document.getElementById('sub-text');
-                subText.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 600));
-                subText.classList.remove('active-laser');
-                subText.classList.add('revealed', 'hologram-mode');
+                await laserIn(brandLogo, 160);
+                await laserIn(document.getElementById('audio-toggle'), 160);
+                await laserIn(document.getElementById('fullscreen-toggle'), 220);
+                await laserIn(document.getElementById('header-line1-container'), 260);
+                await laserIn(document.getElementById('word-quimera-container'), 260);
+                await laserIn(document.getElementById('sub-text'), 260);
 
                 centralCard.style.display = 'block';
-                cardTitleText.textContent = ''; 
+                cardTitleText.textContent = '';
                 centralCard.classList.add('tv-on-card');
-                await new Promise(r => setTimeout(r, 400));
+                await W(380);
 
-                await updateCardTitleLaser(storyData[0].title);
-                isCardBusy = false;
-
-                const mainFooter = document.getElementById('main-footer');
                 const footerText = document.getElementById('footer-text');
                 footerText.textContent = footerText.dataset.text.replace('2026', new Date().getFullYear());
-                mainFooter.classList.add('active-laser');
-                await new Promise(r => setTimeout(r, 600));
-                mainFooter.classList.remove('active-laser');
-                mainFooter.classList.add('revealed', 'hologram-mode');
+                laserIn(document.getElementById('main-footer'), 0);
+
+                const titleDone = updateCardTitleLaser(storyData[0].title);
+                await W(250);
+                isCardBusy = false;
+                await titleDone;
+                window.removeEventListener('pointerdown', skipper); window.removeEventListener('keydown', skipper);
+                PERF.skip = false;   // el salto solo aplica a la entrada
             }
 
             runEntranceSequence();
@@ -1942,7 +2055,7 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
                 
                 setTimeout(() => {
                     window.location.href = "https://quimerac3.github.io/";
-                }, 1000);
+                }, 650);
             });
         });
 
@@ -2041,7 +2154,8 @@ GUÁRDALO, TE SERÁ ÚTIL EN UN FUTURO CERCANO.</p>
             }
 
             let t = null;
-            function onViewportChange() { setAppHeight(); layout(); refitVisible(); clearTimeout(t); t = setTimeout(() => { setAppHeight(); layout(); refitVisible(); }, 220); }
+            let vq = false;
+            function onViewportChange() { if (!vq) { vq = true; requestAnimationFrame(() => { vq = false; setAppHeight(); layout(); refitVisible(); }); } clearTimeout(t); t = setTimeout(() => { setAppHeight(); layout(); refitVisible(); }, 220); }
             window.addEventListener('resize', onViewportChange);
             window.addEventListener('orientationchange', () => setTimeout(onViewportChange, 120));
             window.addEventListener('scroll', () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, { passive: true });
